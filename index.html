@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Math Mania</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap');
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      background-color: white;
+      overflow-x: hidden;
+      text-align: center;
+      color: #222;
+    }
+    button, select {
+      font-size: 1.1rem;
+      padding: 10px 15px;
+      margin: 8px 5px;
+      border-radius: 10px;
+      border: none;
+      background: #4a90e2;
+      color: white;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+    button:hover, select:hover {
+      background: #357abd;
+    }
+    .screen {
+      display: none;
+      padding: 20px;
+      max-width: 600px;
+      margin: auto;
+    }
+    .active {
+      display: block;
+    }
+    #question {
+      font-size: 2rem;
+      margin: 25px 0;
+      min-height: 60px;
+    }
+    #timer, #score {
+      font-size: 1.2rem;
+      margin: 10px 0;
+      font-weight: 600;
+    }
+    .settings-option {
+      margin-bottom: 20px;
+      font-size: 1rem;
+      color: #444;
+    }
+    .unlock-info {
+      font-size: 0.9rem;
+      color: #555;
+      margin-top: 5px;
+    }
+    ul {
+      list-style-type: none;
+      padding-left: 0;
+      margin: 5px 0 20px 0;
+      color: #333;
+      font-weight: 600;
+    }
+    ul li {
+      margin: 5px 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="home" class="screen active">
+    <h1>Math Mania</h1>
+    <select id="gradeSelect">
+      <option value="2-5">2nd–5th Grade</option>
+      <option value="6-8">6th–8th Grade</option>
+    </select><br />
+    <button onclick="startGame('infinite')">Infinite Mode</button>
+    <button onclick="startGame('time')">Time Trial</button>
+    <button onclick="startGame('hurry')">Hurry Up!</button><br />
+    <button onclick="showSettings()">⚙️ Settings</button>
+  </div>
+
+  <div id="game" class="screen">
+    <div id="question">Question...</div>
+    <input type="number" id="answerInput" placeholder="Your answer" autocomplete="off" />
+    <br />
+    <button onclick="submitAnswer()">Submit</button>
+    <div id="score"></div>
+    <div id="timer"></div>
+  </div>
+
+  <div id="settings" class="screen">
+    <h2>Settings</h2>
+    <div class="settings-option">
+      <label for="bgColorSelect">Background Color:</label><br />
+      <select id="bgColorSelect" onchange="changeBackground()">
+        <option value="white">White</option>
+        <option value="blue">Blue</option>
+        <option value="red">Red</option>
+        <option value="purple">Purple</option>
+      </select>
+      <div class="unlock-info" id="unlockInfo"></div>
+    </div>
+    <div class="settings-option">
+      <h3>High Scores</h3>
+      <p><strong>2nd–5th Grade:</strong></p>
+      <ul>
+        <li>Infinite: <span id="score-inf-2-5">0</span></li>
+        <li>Time Trial: <span id="score-time-2-5">0</span></li>
+        <li>Hurry Up!: <span id="score-hurry-2-5">0</span></li>
+      </ul>
+      <p><strong>6th–8th Grade:</strong></p>
+      <ul>
+        <li>Infinite: <span id="score-inf-6-8">0</span></li>
+        <li>Time Trial: <span id="score-time-6-8">0</span></li>
+        <li>Hurry Up!: <span id="score-hurry-6-8">0</span></li>
+      </ul>
+    </div>
+    <button onclick="goHome()">🏠 Home</button>
+  </div>
+
+<script>
+  let currentMode = '';
+  let currentGrade = '2-5';
+  let score = 0;
+  let timerInterval;
+  let timeLeft;
+  let hurryTime = 30;
+
+  const gradeSelect = document.getElementById('gradeSelect');
+  const answerInput = document.getElementById('answerInput');
+
+  gradeSelect.addEventListener('change', () => {
+    currentGrade = gradeSelect.value;
+    updateHighScores();
+    updateUnlockInfo();
+  });
+
+  function startGame(mode) {
+    currentMode = mode;
+    currentGrade = gradeSelect.value;
+    score = 0;
+    hurryTime = 30;
+
+    document.getElementById('home').classList.remove('active');
+    document.getElementById('settings').classList.remove('active');
+    document.getElementById('game').classList.add('active');
+
+    updateScoreDisplay();
+    answerInput.value = '';
+    answerInput.focus();
+    generateQuestion();
+
+    if (mode === 'time') startTimer(60);
+    else if (mode === 'hurry') startTimer(hurryTime);
+    else clearInterval(timerInterval);
+  }
+
+  function generateQuestion() {
+    // Generate random math question based on grade group (addition, subtraction, multiplication, division)
+    const ops = ['+', '-', '*', '/'];
+    let min, max;
+    if (currentGrade === '2-5') {
+      min = 1;
+      max = 12;
+    } else {
+      min = 10;
+      max = 99;
+    }
+
+    let op = ops[Math.floor(Math.random() * ops.length)];
+    let a = Math.floor(Math.random() * (max - min + 1)) + min;
+    let b = Math.floor(Math.random() * (max - min + 1)) + min;
+
+    if (op === '/') {
+      a = a * b; // make division exact
+    }
+
+    currentQuestion = {a, b, op};
+    let displayQ = `${a} ${op} ${b}`;
+    document.getElementById('question').textContent = displayQ;
+
+    // Calculate correct answer:
+    let ans = 0;
+    switch(op) {
+      case '+': ans = a + b; break;
+      case '-': ans = a - b; break;
+      case '*': ans = a * b; break;
+      case '/': ans = a / b; break;
+    }
+    correctAnswer = Math.round(ans);
+  }
+
+  function submitAnswer() {
+    const userAns = Number(answerInput.value);
+    if (isNaN(userAns)) return alert('Please enter a number!');
+    if (userAns === correctAnswer) {
+      score++;
+      updateScoreDisplay();
+
+      if (currentMode === 'hurry') {
+        hurryTime = Math.max(1, hurryTime - 1);
+        startTimer(hurryTime);
+      }
+
+      generateQuestion();
+      answerInput.value = '';
+      answerInput.focus();
+    } else {
+      if (currentMode === 'infinite') {
+        endGame();
+      } else {
+        generateQuestion();
+        answerInput.value = '';
+        answerInput.focus();
+      }
+    }
+  }
+
+  function startTimer(seconds) {
+    clearInterval(timerInterval);
+    timeLeft = seconds;
+    updateTimerDisplay();
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      updateTimerDisplay();
+      if (timeLeft <= 0) {
+        clearInterval(timerInterval);
+        endGame();
+      }
+    }, 1000);
+  }
+
+  function updateTimerDisplay() {
+    document.getElementById('timer').textContent = `⏳ Time Left: ${timeLeft}s`;
+  }
+
+  function updateScoreDisplay() {
+    document.getElementById('score').textContent = `Score: ${score}`;
+  }
+
+  function endGame() {
+    clearInterval(timerInterval);
+    alert(`Game Over! Your score: ${score}`);
+    saveHighScore();
+    goHome();
+  }
+
+  function saveHighScore() {
+    const key = `${currentMode}-${currentGrade}`;
+    const prevHigh = Number(localStorage.getItem(key)) || 0;
+    if (score > prevHigh) localStorage.setItem(key, score);
+
+    // Unlock backgrounds depending on mode and score
+    if (score >= 20 && currentMode === 'infinite') {
+      localStorage.setItem(`bg-blue-${currentGrade}`, 'true');
+    }
+    if (score >= 15 && currentMode === 'time') {
+      localStorage.setItem(`bg-red-${currentGrade}`, 'true');
+    }
+    if (score >= 20 && currentMode === 'hurry') {
+      localStorage.setItem(`bg-purple-${currentGrade}`, 'true');
+    }
+    updateHighScores();
+    updateUnlockInfo();
+  }
+
+  function updateHighScores() {
+    ['2-5','6-8'].forEach(grade => {
+      document.getElementById(`score-inf-${grade}`).textContent = localStorage.getItem(`infinite-${grade}`) || 0;
+      document.getElementById(`score-time-${grade}`).textContent = localStorage.getItem(`time-${grade}`) || 0;
+      document.getElementById(`score-hurry-${grade}`).textContent = localStorage.getItem(`hurry-${grade}`) || 0;
+    });
+  }
+
+  function showSettings() {
+    updateHighScores();
+    updateUnlockInfo();
+    document.getElementById('home').classList.remove('active');
+    document.getElementById('game').classList.remove('active');
+    document.getElementById('settings').classList.add('active');
+  }
+
+  function goHome() {
+    clearInterval(timerInterval);
+    document.getElementById('settings').classList.remove('active');
+    document.getElementById('game').classList.remove('active');
+    document.getElementById('home').classList.add('active');
+  }
+
+  function changeBackground() {
+    const selected = document.getElementById('bgColorSelect').value;
+    const unlockKey = `bg-${selected}-${currentGrade}`;
+    if (selected === 'white' || localStorage.getItem(unlockKey) === 'true') {
+      document.body.style.backgroundColor = selected;
+    } else {
+      alert("You haven't unlocked that background color for this grade yet!");
+      document.getElementById('bgColorSelect').value = 'white';
+      document.body.style.backgroundColor = 'white';
+    }
+  }
+
+  function updateUnlockInfo() {
+    const grade = gradeSelect.value;
+    const unlockedBlue = localStorage.getItem(`bg-blue-${grade}`) === 'true';
+    const unlockedRed = localStorage.getItem(`bg-red-${grade}`) === 'true';
+    const unlockedPurple = localStorage.getItem(`bg-purple-${grade}`) === 'true';
+
+    const info = `
+      Blue: Unlock by scoring 20+ in Infinite Mode (${unlockedBlue ? '✅ Unlocked' : '🔒 Locked'})<br>
+      Red: Unlock by scoring 15+ in Time Trial (${unlockedRed ? '✅ Unlocked' : '🔒 Locked'})<br>
+      Purple: Unlock by scoring 20+ in Hurry Up! (${unlockedPurple ? '✅ Unlocked' : '🔒 Locked'})
+    `;
+
+    document.getElementById('unlockInfo').innerHTML = info;
+  }
+
+  // Initialize
+  updateHighScores();
+  updateUnlockInfo();
+  gradeSelect.value = currentGrade;
+</script>
+</body>
+</html>
